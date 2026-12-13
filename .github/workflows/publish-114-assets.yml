@@ -1,0 +1,36 @@
+name: Verifica e SHA-256 CarCode Pack 1.14
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.14
+      APK: CarCode-Pack-1.14.apk
+      SIZE: '576324'
+      OLD_URL: https://github.com/carlorelli97/CarCode-Pack-Updates/releases/download/v1.0/CarCode-Pack-1.0.apk
+    steps:
+      - name: Verifica firma originale e genera SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          REL=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name==\"$TAG\") | .id" | head -1)
+          test -n "$REL"
+          AID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets?per_page=100" --jq ".[] | select(.name==\"$APK\") | .id")
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$AID" > "$APK"
+          test "$(stat -c%s "$APK")" = "$SIZE"
+          curl -fsSL -o old.apk "$OLD_URL"
+          NEW=$(keytool -printcert -jarfile "$APK" | grep -i 'SHA256:' | head -1 | tr -d ' ')
+          OLD=$(keytool -printcert -jarfile old.apk | grep -i 'SHA256:' | head -1 | tr -d ' ')
+          echo "Firma nuova: $NEW"
+          echo "Firma precedente: $OLD"
+          test -n "$NEW" && test "$NEW" = "$OLD"
+          sha256sum "$APK" > "$APK.sha256"
+          cat "$APK.sha256"
+          OLDID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets?per_page=100" --jq ".[] | select(.name==\"$APK.sha256\") | .id" || true)
+          if [ -n "$OLDID" ]; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$OLDID"; fi
+          gh api -X POST -H "Content-Type: application/octet-stream" --input "$APK.sha256" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$REL/assets?name=$APK.sha256" --jq '.name'
+          gh api "repos/$GITHUB_REPOSITORY/releases/$REL" --jq '.assets[] | [.name, (.size|tostring), .digest] | @tsv'
