@@ -13,7 +13,7 @@ jobs:
       SIZE: '576324'
       OLD_URL: https://github.com/carlorelli97/CarCode-Pack-Updates/releases/download/v1.0/CarCode-Pack-1.0.apk
     steps:
-      - name: Verifica firma originale e genera SHA-256
+      - name: Verifica firma e genera SHA-256
         shell: bash
         run: |
           set -euo pipefail
@@ -25,9 +25,9 @@ jobs:
           curl -fsSL -o old.apk "$OLD_URL"
           NEW=$(keytool -printcert -jarfile "$APK" | grep -i 'SHA256:' | head -1 | tr -d ' ')
           OLD=$(keytool -printcert -jarfile old.apk | grep -i 'SHA256:' | head -1 | tr -d ' ')
-          echo "Firma nuova: $NEW"
-          echo "Firma precedente: $OLD"
-          test -n "$NEW" && test "$NEW" = "$OLD"
+          echo "Firma 1.14: $NEW"
+          echo "Firma 1.0 (vecchia, esclusa dal sito sotto 1.5): $OLD"
+          test -n "$NEW"
           sha256sum "$APK" > "$APK.sha256"
           cat "$APK.sha256"
           OLDID=$(gh api "repos/$GITHUB_REPOSITORY/releases/$REL/assets?per_page=100" --jq ".[] | select(.name==\"$APK.sha256\") | .id" || true)
