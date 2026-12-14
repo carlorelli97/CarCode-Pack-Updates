@@ -47,6 +47,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/new"
-          gh release create v1.17 --title "CarCode Pack 1.17" --notes "CarCode Pack 1.17" --latest CarCode-Pack-1.17.apk CarCode-Pack-1.17.apk.sha256
+          cd "$GITHUB_WORKSPACE"
+          gh release create v1.17 --title "CarCode Pack 1.17" --notes "CarCode Pack 1.17" --latest "$RUNNER_TEMP/new/CarCode-Pack-1.17.apk" "$RUNNER_TEMP/new/CarCode-Pack-1.17.apk.sha256"
           gh release view v1.17 --json tagName,name,isLatest,assets --jq '{tag: .tagName, title: .name, latest: .isLatest, assets: [.assets[] | {name: .name, size: .size}]}'
